@@ -82,71 +82,82 @@ class _Body extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ramadan = ref.watch(isRamadanProvider);
-    final headerHeight = 380.0;
+    final headerHeight = 356 + MediaQuery.paddingOf(context).top;
     final current = day.current;
     final title = '${(current ?? day.next).prayer.label} Time';
+    // Header and sheet share one Column so the sheet paints over the
+    // header's bottom edge (later slivers paint underneath earlier ones).
     return CustomScrollView(
       slivers: [
         SliverToBoxAdapter(
-          child: SizedBox(
-            height: headerHeight,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                ImageFiltered(
-                  imageFilter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-                  child: MosqueImage(url: mosque.coverUrl, seed: mosque.seed),
-                ),
-                Container(color: Colors.black.withValues(alpha: 0.12)),
-                SafeArea(
-                  bottom: false,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                    child: Column(
-                      children: [
-                        Row(
+          child: Column(
+            children: [
+              SizedBox(
+                height: headerHeight,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ImageFiltered(
+                      imageFilter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                      child: MosqueImage(
+                        url: mosque.coverUrl,
+                        seed: mosque.seed,
+                      ),
+                    ),
+                    Container(color: Colors.black.withValues(alpha: 0.12)),
+                    SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                        child: Column(
                           children: [
-                            CircleIconButton(
-                              icon: Icons.arrow_back,
-                              tooltip: 'Back',
-                              background: Colors.white.withValues(alpha: 0.25),
-                              foreground: Colors.white,
-                              size: 50,
-                              onTap: () => context.canPop()
-                                  ? context.pop()
-                                  : context.go('/home'),
+                            Row(
+                              children: [
+                                CircleIconButton(
+                                  icon: Icons.arrow_back,
+                                  tooltip: 'Back',
+                                  background: Colors.white.withValues(
+                                    alpha: 0.25,
+                                  ),
+                                  foreground: Colors.white,
+                                  size: 50,
+                                  onTap: () => context.canPop()
+                                      ? context.pop()
+                                      : context.go('/home'),
+                                ),
+                                Expanded(
+                                  child: Text(
+                                    title,
+                                    textAlign: TextAlign.center,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleLarge
+                                        ?.copyWith(color: Colors.white),
+                                  ),
+                                ),
+                                const SizedBox(width: 50),
+                              ],
                             ),
+                            const SizedBox(height: 12),
                             Expanded(
-                              child: Text(
-                                title,
-                                textAlign: TextAlign.center,
-                                style: Theme.of(context).textTheme.titleLarge
-                                    ?.copyWith(color: Colors.white),
+                              child: _Gauge(
+                                day: day,
+                                mosque: mosque,
+                                ramadan: ramadan,
                               ),
                             ),
-                            const SizedBox(width: 50),
                           ],
                         ),
-                        const SizedBox(height: 12),
-                        Expanded(
-                          child: _Gauge(
-                            day: day,
-                            mosque: mosque,
-                            ramadan: ramadan,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-        ),
-        SliverToBoxAdapter(
-          child: Transform.translate(
-            offset: const Offset(0, -34),
-            child: _TimelineSheet(day: day),
+              ),
+              Transform.translate(
+                offset: const Offset(0, -34),
+                child: _TimelineSheet(day: day),
+              ),
+            ],
           ),
         ),
       ],
@@ -358,37 +369,24 @@ class _TimelineSheet extends ConsumerWidget {
           ),
           const SizedBox(height: 10),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 110),
-            child: Stack(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 76),
+            child: Column(
               children: [
-                Positioned(
-                  left: 7,
-                  top: 30,
-                  bottom: 30,
-                  child: CustomPaint(
-                    size: const Size(1, double.infinity),
-                    painter: _DashedLine(),
-                  ),
-                ),
-                Column(
-                  children: [
-                    for (final s in day.slots)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: _PrayerRow(
-                          slot: s,
-                          active: s.prayer == current,
-                          reminder: reminders.contains(s.prayer),
-                          onToggle: () => ref
-                              .read(prayerRemindersProvider.notifier)
-                              .toggle(s.prayer),
-                        ),
-                      ),
-                    Text(
-                      'Times shown as adhan – Jama\'ah',
-                      style: Theme.of(context).textTheme.bodySmall,
+                for (final s in day.slots)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _PrayerRow(
+                      slot: s,
+                      active: s.prayer == current,
+                      reminder: reminders.contains(s.prayer),
+                      onToggle: () => ref
+                          .read(prayerRemindersProvider.notifier)
+                          .toggle(s.prayer),
                     ),
-                  ],
+                  ),
+                Text(
+                  'Times shown as adhan – Jama\'ah',
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
             ),
@@ -397,21 +395,6 @@ class _TimelineSheet extends ConsumerWidget {
       ),
     );
   }
-}
-
-class _DashedLine extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()
-      ..color = AppColors.textFaint
-      ..strokeWidth = 1;
-    for (var y = 0.0; y < size.height; y += 6) {
-      canvas.drawLine(Offset(0, y), Offset(0, y + 3), p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedLine oldDelegate) => false;
 }
 
 class _PrayerRow extends StatelessWidget {
@@ -435,19 +418,6 @@ class _PrayerRow extends StatelessWidget {
         '${slot.jamaah == null ? '' : ' - ${clockTime(slot.jamaah!)}'}';
     return Row(
       children: [
-        Container(
-          width: 15,
-          height: 15,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: active ? AppColors.primary : AppColors.primaryDark,
-            border: Border.all(
-              color: active ? AppColors.primarySoft : const Color(0xFFDDE7E1),
-              width: 3.5,
-            ),
-          ),
-        ),
-        const SizedBox(width: 16),
         Expanded(
           child: Container(
             padding: const EdgeInsets.all(6),
