@@ -27,7 +27,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # A release can also be built and published by hand (e.g. before the
+      # signing secrets are set up). Don't build it twice.
+      - name: Skip if this release already exists
+        id: existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME already published; nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Check tag matches pubspec version
+        if: steps.existing.outputs.skip != 'true'
         run: |
           tag="${GITHUB_REF_NAME#v}"
           pub="$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')"
@@ -37,16 +50,19 @@ jobs:
           fi
 
       - uses: actions/setup-java@v4
+        if: steps.existing.outputs.skip != 'true'
         with:
           distribution: temurin
           java-version: '17'
 
       - uses: subosito/flutter-action@v2
+        if: steps.existing.outputs.skip != 'true'
         with:
           channel: stable
           cache: true
 
       - name: Restore signing key
+        if: steps.existing.outputs.skip != 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -66,10 +82,14 @@ jobs:
           } > android/key.properties
 
       - run: flutter pub get
+        if: steps.existing.outputs.skip != 'true'
       - run: flutter analyze
+        if: steps.existing.outputs.skip != 'true'
       - run: flutter test
+        if: steps.existing.outputs.skip != 'true'
 
       - name: Build APK
+        if: steps.existing.outputs.skip != 'true'
         run: |
           flutter build apk --release \
             --dart-define=UPDATE_REPO=${{ github.repository }}
@@ -77,6 +97,7 @@ jobs:
             "masjid-connect-${GITHUB_REF_NAME}.apk"
 
       - name: Publish release
+        if: steps.existing.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
