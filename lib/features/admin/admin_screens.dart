@@ -131,6 +131,11 @@ class _Dashboard extends ConsumerWidget {
         () => _openSheet(context, _CampaignForm(mosque: mosque)),
       ),
       (
+        Icons.insights_outlined,
+        'Donations',
+        () => context.push('/admin/${mosque.id}/donations'),
+      ),
+      (
         Icons.visibility_outlined,
         'View page',
         () => context.push('/mosque/${mosque.id}'),

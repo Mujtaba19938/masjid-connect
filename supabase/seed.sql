@@ -84,3 +84,25 @@ where m.slug = f.slug;
 update public.featured_items fi set target_id = (
   select e.id from public.events e where e.mosque_id = fi.mosque_id and e.title = 'Weekly Tafsir Halaqa')
 where fi.target_type = 'event';
+
+-- Donations ---------------------------------------------------------------
+-- Sample donations for the demo masjid (An-Noor), Jan 2025 to today.
+update public.mosques set currency = 'AED' where country = 'UAE';
+
+select setseed(0.42);
+insert into public.donations (mosque_id, campaign_id, amount, donated_on, method, donor_name, recorded_by)
+select m.id,
+  case when d.day >= date '2026-09-01' and random() < 0.45 then c.id end,
+  round((50 + random() * random() * 2500)::numeric * (case when extract(month from d.day) in (3, 4) and extract(year from d.day) = 2025 then 2.2 when extract(month from d.day) = 2 and extract(year from d.day) = 2026 then 2.4 when extract(month from d.day) = 3 and extract(year from d.day) = 2026 then 1.8 else 1 end), 0),
+  d.day,
+  (array['cash', 'bank_transfer', 'online', 'card', 'cash', 'online']::public.donation_method[])[1 + floor(random() * 6)::int],
+  case when random() < 0.35 then (array['Ahmed K.', 'Fatima R.', 'Yusuf A.', 'Maryam S.', 'Omar H.', 'Anonymous'])[1 + floor(random() * 6)::int] end,
+  null
+from public.mosques m
+cross join lateral generate_series(date '2025-01-01', current_date, interval '1 day') as d(day)
+left join public.campaigns c on c.mosque_id = m.id and c.title = 'New Wudu Area'
+where m.slug = 'masjid-an-noor' and random() < 0.32;
+
+-- Keep the demo campaign's total equal to its recorded donations.
+update public.campaigns c set raised_amount = coalesce((select sum(amount) from public.donations d where d.campaign_id = c.id), 0)
+where c.title = 'New Wudu Area';

@@ -211,3 +211,7 @@ final fastedDaysProvider = FutureProvider<Set<int>>((ref) {
   final year = ref.watch(hijriTodayProvider).hYear;
   return ref.watch(repositoryProvider).fastedDays(year);
 });
+
+final mosqueDonationsProvider = FutureProvider.family<List<Donation>, String>(
+  (ref, id) => ref.watch(repositoryProvider).donations(id),
+);

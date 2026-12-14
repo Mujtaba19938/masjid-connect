@@ -207,6 +207,37 @@ class MosqueRepository {
       _db.from('campaigns').update({'raised_amount': raised}).eq('id', id);
 
   // ---------------------------------------------------------------- profile
+  Future<List<Donation>> donations(String mosqueId) async {
+    final rows = await _db
+        .from('donations')
+        .select()
+        .eq('mosque_id', mosqueId)
+        .order('donated_on', ascending: false)
+        .order('created_at', ascending: false);
+    return rows.map(Donation.fromJson).toList();
+  }
+
+  Future<void> addDonation({
+    required String mosqueId,
+    required double amount,
+    required DateTime donatedOn,
+    required DonationMethod method,
+    String? campaignId,
+    String? donorName,
+    String? note,
+  }) => _db.from('donations').insert({
+    'mosque_id': mosqueId,
+    'amount': amount,
+    'donated_on': donatedOn.toIso8601String().substring(0, 10),
+    'method': method.dbValue,
+    'campaign_id': campaignId,
+    'donor_name': donorName,
+    'note': note,
+  });
+
+  Future<void> deleteDonation(String id) =>
+      _db.from('donations').delete().eq('id', id);
+
   Future<UserProfile?> profile() async {
     if (!signedIn) return null;
     final row = await _db

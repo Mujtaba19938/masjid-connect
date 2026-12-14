@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/admin/admin_screens.dart';
+import '../features/donations/donations_dashboard_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/campaigns/campaign_screens.dart';
 import '../features/discover/discover_screen.dart';
@@ -80,6 +81,11 @@ GoRouter buildRouter({String initialLocation = '/welcome'}) => GoRouter(
     GoRoute(
       path: '/admin/register',
       builder: (_, _) => const RegisterMosqueScreen(),
+    ),
+    GoRoute(
+      path: '/admin/:id/donations',
+      builder: (_, s) =>
+          DonationsDashboardScreen(mosqueId: s.pathParameters['id']!),
     ),
     GoRoute(
       path: '/admin/:id',

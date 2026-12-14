@@ -25,6 +25,7 @@ class Mosque {
     this.website,
     this.about,
     this.isLive = false,
+    this.currency = 'USD',
     this.liveUrl,
     this.status = 'approved',
   });
@@ -49,6 +50,7 @@ class Mosque {
     website: j['website'] as String?,
     about: j['about'] as String?,
     isLive: j['is_live'] as bool? ?? false,
+    currency: j['currency'] as String? ?? 'USD',
     liveUrl: j['live_url'] as String?,
     status: j['status'] as String? ?? 'approved',
   );
@@ -65,6 +67,9 @@ class Mosque {
   final String? area;
   final String? city;
   final String? country;
+
+  /// Currency the committee keeps its donation records in (ISO code).
+  final String currency;
   final String? logoUrl;
   final String? coverUrl;
   final String? phone;
@@ -411,4 +416,62 @@ class UserProfile {
   final String? city;
   final String? primaryMosqueId;
   final bool isPlatformAdmin;
+}
+
+/// How a recorded donation reached the masjid.
+enum DonationMethod {
+  cash('Cash'),
+  bankTransfer('Bank transfer'),
+  online('Online'),
+  card('Card'),
+  other('Other');
+
+  const DonationMethod(this.label);
+  final String label;
+
+  String get dbValue => this == bankTransfer ? 'bank_transfer' : name;
+
+  static DonationMethod fromDb(String? v) => switch (v) {
+    'bank_transfer' => bankTransfer,
+    'online' => online,
+    'card' => card,
+    'other' => other,
+    _ => cash,
+  };
+}
+
+/// One donation recorded by the committee (money never moves in the app).
+class Donation {
+  const Donation({
+    required this.id,
+    required this.mosqueId,
+    required this.amount,
+    required this.donatedOn,
+    this.method = DonationMethod.cash,
+    this.campaignId,
+    this.donorName,
+    this.note,
+  });
+
+  factory Donation.fromJson(Map<String, dynamic> j) => Donation(
+    id: j['id'] as String,
+    mosqueId: j['mosque_id'] as String,
+    amount: (j['amount'] as num).toDouble(),
+    donatedOn: DateTime.parse(j['donated_on'] as String),
+    method: DonationMethod.fromDb(j['method'] as String?),
+    campaignId: j['campaign_id'] as String?,
+    donorName: j['donor_name'] as String?,
+    note: j['note'] as String?,
+  );
+
+  final String id;
+  final String mosqueId;
+  final double amount;
+
+  /// Calendar date of the donation (no time part).
+  final DateTime donatedOn;
+  final DonationMethod method;
+  final String? campaignId;
+  final String? donorName;
+  final String? note;
 }
