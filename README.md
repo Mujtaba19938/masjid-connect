@@ -56,7 +56,7 @@ Settings → App updates**. On Android the app downloads the attached APK and
 opens the installer. On iOS and web it opens the release page.
 
 1. Bump `version:` in `pubspec.yaml`, e.g. `1.1.0+2`, and commit.
-2. Tag and push: `git tag v1.1.0 && git push origin v1.1.0`.
+2. Tag and push (`git tag v1.1.0 && git push origin v1.1.0`), or open **Actions → Release → Run workflow**, which tags the pubspec version itself.
 3. The `Release` workflow builds a signed APK and publishes the release.
 
 The repository must be public so the app can read its releases without

@@ -1,7 +1,9 @@
 # Publishes an app update.
 #
-# 1. Bump `version:` in pubspec.yaml (e.g. 1.1.0+2) and commit.
-# 2. Push a matching tag:  git tag v1.1.0 && git push origin v1.1.0
+# 1. Bump `version:` in pubspec.yaml (e.g. 1.1.0+2) and commit to main.
+# 2. Either push a matching tag (git tag v1.1.0 && git push origin v1.1.0),
+#    or open Actions > Release > Run workflow: it tags the version in
+#    pubspec.yaml (v1.1.0) itself.
 #
 # This builds a signed APK and creates a GitHub Release with it attached.
 # Installed apps see the new release under Settings > App updates and in the
@@ -17,6 +19,7 @@ name: Release
 on:
   push:
     tags: ['v*.*.*']
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -27,6 +30,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The release tag: the pushed tag, or v<pubspec version> for a manual run.
+      - name: Work out the release tag
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            echo "TAG=$GITHUB_REF_NAME" >> "$GITHUB_ENV"
+          else
+            pub="$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')"
+            echo "TAG=v$pub" >> "$GITHUB_ENV"
+          fi
+
       # A release can also be built and published by hand (e.g. before the
       # signing secrets are set up). Don't build it twice.
       - name: Skip if this release already exists
@@ -34,15 +47,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            echo "Release $GITHUB_REF_NAME already published; nothing to do."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already published; nothing to do."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Check tag matches pubspec version
         if: steps.existing.outputs.skip != 'true'
         run: |
-          tag="${GITHUB_REF_NAME#v}"
+          tag="${TAG#v}"
           pub="$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')"
           if [ "$tag" != "$pub" ]; then
             echo "Tag v$tag does not match pubspec version $pub" >&2
@@ -59,6 +72,7 @@ jobs:
         if: steps.existing.outputs.skip != 'true'
         with:
           channel: stable
+          flutter-version: 3.50.3
           cache: true
 
       - name: Restore signing key
@@ -94,14 +108,15 @@ jobs:
           flutter build apk --release \
             --dart-define=UPDATE_REPO=${{ github.repository }}
           cp build/app/outputs/flutter-apk/app-release.apk \
-            "masjid-connect-${GITHUB_REF_NAME}.apk"
+            "masjid-connect-${TAG}.apk"
 
       - name: Publish release
         if: steps.existing.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
-            "masjid-connect-${GITHUB_REF_NAME}.apk" \
-            --title "$GITHUB_REF_NAME" \
+          gh release create "$TAG" \
+            "masjid-connect-${TAG}.apk" \
+            --target "$GITHUB_SHA" \
+            --title "$TAG" \
             --generate-notes
